@@ -170,3 +170,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+
+crtToggle.addEventListener("change", sendSettings);
+
+sliderIds.forEach(id => {
+    document.getElementById(id).addEventListener("input", sendSettings);
+});
