@@ -8,6 +8,7 @@
 
         // Store overlay information for each video.
         const videoOverlays = new Map();
+        const videoStyles = new Map();
 
         // Default CRT settings.
         const defaultSettings = {
@@ -40,7 +41,7 @@
 
                 /* Video image adjustments */
 
-                .retro-vision-video {
+                .retro-vision-video.retro-vision-active {
                     filter:
                         brightness(var(--rv-brightness))
                         contrast(var(--rv-contrast))
@@ -57,13 +58,10 @@
                 /* Common overlay container */
 
                 .retro-vision-overlay-container {
-                    position: absolute;
-                    inset: 0;
-                    width: 100%;
-                    height: 100%;
+                    position: fixed;
                     pointer-events: none;
                     overflow: hidden;
-                    z-index: 5;
+                    z-index: 2147483647;
                 }
 
 
@@ -142,31 +140,37 @@
 
 
         // Convert slider values into CSS variables.
-        function updateCSSVariables(overlay, video) {
-
-            overlay.style.setProperty(
+        function updateVideoCSSVariables(video) {
+            video.style.setProperty(
                 "--rv-brightness",
                 `${0.5 + settings.brightness / 100}`
             );
 
-            overlay.style.setProperty(
+            video.style.setProperty(
                 "--rv-contrast",
                 `${0.5 + settings.contrast / 100}`
             );
 
-            overlay.style.setProperty(
+            video.style.setProperty(
                 "--rv-intensity",
                 `${settings.intensity / 50}`
             );
 
+            video.style.setProperty(
+                "--rv-curvature",
+                `${settings.curvature / 5}px`
+            );
+
+            video.style.setProperty(
+                "--rv-bloom",
+                `${settings.bloom / 10}px`
+            );
+        }
+
+        function updateOverlayCSSVariables(overlay) {
             overlay.style.setProperty(
                 "--rv-scanline-opacity",
                 `${settings.scanlineStrength / 100}`
-            );
-
-            overlay.style.setProperty(
-                "--rv-curvature",
-                `${settings.curvature / 5}px`
             );
 
             overlay.style.setProperty(
@@ -175,8 +179,8 @@
             );
 
             overlay.style.setProperty(
-                "--rv-bloom",
-                `${settings.bloom / 10}px`
+                "--rv-curvature",
+                `${settings.curvature / 5}px`
             );
 
             overlay.style.setProperty(
@@ -191,38 +195,73 @@
 
         }
 
+        function getOverlayRoot(video) {
+            const fullscreenElement = document.fullscreenElement;
 
-        // Create visual overlays inside the existing video container.
-        function createOverlay(video) {
+            if (fullscreenElement?.contains(video)) {
+                return fullscreenElement;
+            }
 
-            const host = video.parentElement;
+            return document.documentElement;
+        }
 
-            if (!host) {
-                console.warn(
-                    "[Retro Vision CRT] Video has no parent container:",
-                    video
-                );
+        function positionOverlay(video, data) {
+            const root = getOverlayRoot(video);
 
+            if (!root) {
                 return;
             }
 
-            // Avoid creating duplicate overlays.
+            if (data.overlay.parentElement !== root) {
+                root.appendChild(data.overlay);
+            }
+
+            const rect = video.getBoundingClientRect();
+            data.overlay.style.top = `${rect.top}px`;
+            data.overlay.style.left = `${rect.left}px`;
+            data.overlay.style.width = `${rect.width}px`;
+            data.overlay.style.height = `${rect.height}px`;
+        }
+
+        function updateOverlayPositions() {
+            videoOverlays.forEach((data, video) => {
+                if (video.isConnected) {
+                    positionOverlay(video, data);
+                }
+            });
+        }
+
+        let positionUpdateScheduled = false;
+
+        function scheduleOverlayPositionUpdate() {
+            if (positionUpdateScheduled) {
+                return;
+            }
+
+            positionUpdateScheduled = true;
+            requestAnimationFrame(() => {
+                positionUpdateScheduled = false;
+                updateOverlayPositions();
+            });
+        }
+
+        const resizeObserver = new ResizeObserver(scheduleOverlayPositionUpdate);
+        const layoutObserver = new MutationObserver(scheduleOverlayPositionUpdate);
+        window.addEventListener("resize", scheduleOverlayPositionUpdate);
+        window.addEventListener("scroll", scheduleOverlayPositionUpdate, true);
+        document.addEventListener("fullscreenchange", scheduleOverlayPositionUpdate);
+
+        // Add an overlay without changing or wrapping YouTube's video container.
+        function createOverlay(video) {
             if (videoOverlays.has(video)) {
                 return;
             }
 
-            injectStyles();
-
-            // Preserve the host's original inline position.
-            const originalPosition = {
-                value: host.style.getPropertyValue("position"),
-                priority: host.style.getPropertyPriority("position")
-            };
-
-            // Absolute overlays need a positioned containing block.
-            if (getComputedStyle(host).position === "static") {
-                host.style.setProperty("position", "relative", "important");
+            if (!document.documentElement) {
+                return;
             }
+
+            injectStyles();
 
             const overlay = document.createElement("div");
 
@@ -247,17 +286,19 @@
             overlay.appendChild(chromatic);
             overlay.appendChild(vignette);
 
-            // Add overlay without moving the video.
-            host.appendChild(overlay);
+            updateOverlayCSSVariables(overlay);
 
-            // Apply visual settings.
-            updateCSSVariables(overlay, video);
+            const data = { overlay };
+            videoOverlays.set(video, data);
+            if (videoOverlays.size === 1) {
+                layoutObserver.observe(document.documentElement, {
+                    childList: true,
+                    subtree: true
+                });
+            }
 
-            videoOverlays.set(video, {
-                host,
-                overlay,
-                originalPosition
-            });
+            positionOverlay(video, data);
+            resizeObserver.observe(video);
 
             console.log(
                 "[Retro Vision CRT] Overlay created:",
@@ -267,41 +308,67 @@
         }
 
 
-        // Remove visual overlays and restore host positioning.
+        // Remove the visual overlay.
         function removeOverlay(video) {
-
             const data = videoOverlays.get(video);
 
             if (!data) {
                 return;
             }
 
-            const {
-                host,
-                overlay,
-                originalPosition
-            } = data;
-
-            overlay.remove();
-
-            // Restore the original inline position only if we changed it.
-            if (
-                originalPosition.value === "" &&
-                originalPosition.priority === ""
-            ) {
-                host.style.removeProperty("position");
-            } else {
-                host.style.setProperty(
-                    "position",
-                    originalPosition.value,
-                    originalPosition.priority
-                );
-            }
-
+            data.overlay.remove();
+            resizeObserver.unobserve(video);
             videoOverlays.delete(video);
-
+            if (videoOverlays.size === 0) {
+                layoutObserver.disconnect();
+            }
         }
 
+        function captureVideoStyles(video) {
+            const properties = [
+                "--rv-brightness",
+                "--rv-contrast",
+                "--rv-intensity",
+                "--rv-curvature",
+                "--rv-bloom"
+            ];
+
+            return {
+                hadEffectClass: video.classList.contains("retro-vision-video"),
+                hadActiveClass: video.classList.contains("retro-vision-active"),
+                properties: properties.map(name => ({
+                    name,
+                    value: video.style.getPropertyValue(name),
+                    priority: video.style.getPropertyPriority(name)
+                }))
+            };
+        }
+
+        function restoreVideoStyles(video) {
+            const original = videoStyles.get(video);
+
+            if (!original) {
+                return;
+            }
+
+            original.properties.forEach(({ name, value, priority }) => {
+                if (value === "") {
+                    video.style.removeProperty(name);
+                } else {
+                    video.style.setProperty(name, value, priority);
+                }
+            });
+
+            if (!original.hadEffectClass) {
+                video.classList.remove("retro-vision-video");
+            }
+
+            if (!original.hadActiveClass) {
+                video.classList.remove("retro-vision-active");
+            }
+
+            videoStyles.delete(video);
+        }
 
         // Apply CRT effect to a video.
         function applyEffect(video) {
@@ -314,14 +381,16 @@
                 return;
             }
 
-            if (video.classList.contains("retro-vision-video")) {
+            if (videoStyles.has(video)) {
                 return;
             }
 
             injectStyles();
-
+            videoStyles.set(video, captureVideoStyles(video));
             video.classList.add("retro-vision-video");
+            video.classList.add("retro-vision-active");
 
+            updateVideoCSSVariables(video);
             createOverlay(video);
 
             console.log(
@@ -339,9 +408,8 @@
                 return;
             }
 
-            video.classList.remove("retro-vision-video");
-
             removeOverlay(video);
+            restoreVideoStyles(video);
 
             console.log(
                 "[Retro Vision CRT] Effect removed:",
@@ -450,11 +518,13 @@
 
             });
 
-            // Update every active video.
-            videoOverlays.forEach((data, video) => {
+            // Update every video with an active effect.
+            videoStyles.forEach((_, video) => {
+                updateVideoCSSVariables(video);
+            });
 
-                updateCSSVariables(data.overlay, video);
-
+            videoOverlays.forEach(data => {
+                updateOverlayCSSVariables(data.overlay);
             });
 
             console.log(

@@ -102,48 +102,45 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Send settings to the active tab.
-    
-  async function sendSettings() {
-      try {
-          const [tab] = await chrome.tabs.query({
-              active: true,
-              currentWindow: true
-          });
+    async function sendSettings() {
+        try {
+            const [tab] = await chrome.tabs.query({
+                active: true,
+                currentWindow: true
+            });
 
-          if (!tab?.id || !tab.url) {
-              console.warn("[Retro Vision] No active tab found.");
-              return;
-          }
+            if (!tab?.id || !tab.url) {
+                console.warn("[Retro Vision] No active tab found.");
+                return;
+            }
 
-          // Only communicate with YouTube.
-          const url = new URL(tab.url);
+            // Only communicate with YouTube.
+            const url = new URL(tab.url);
 
-          if (
-              url.protocol !== "https:" ||
-              !(
-                  url.hostname === "youtube.com" ||
-                  url.hostname.endsWith(".youtube.com")
-              )
-          ) {
-              console.warn("[Retro Vision] Not a supported YouTube page.");
-              return;
-          }
+            if (
+                url.protocol !== "https:" ||
+                !(
+                    url.hostname === "youtube.com" ||
+                    url.hostname.endsWith(".youtube.com")
+                )
+            ) {
+                console.warn("[Retro Vision] Not a supported YouTube page.");
+                return;
+            }
 
-          const response = await chrome.tabs.sendMessage(tab.id, {
-              toggle: crtToggle.checked,
-              settings: getSettings()
-          });
+            const response = await chrome.tabs.sendMessage(tab.id, {
+                toggle: crtToggle.checked,
+                settings: getSettings()
+            });
 
-          console.log("[Retro Vision] Message delivered:", response);
-
-      } catch (error) {
-          console.error(
-              "[Retro Vision] Message delivery failed:",
-              error.message
-          );
-      }
-  }
-
+            console.log("[Retro Vision] Message delivered:", response);
+        } catch (error) {
+            console.error(
+                "[Retro Vision] Message delivery failed:",
+                error instanceof Error ? error.message : String(error)
+            );
+        }
+    }
 
     // Handle preset selection.
     presetSelect.addEventListener("change", () => {
@@ -158,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
         sendSettings();
     });
 
+
     // Reset everything to default settings.
     resetButton.addEventListener("click", () => {
         applySettings(defaultSettings);
@@ -169,10 +167,10 @@ document.addEventListener("DOMContentLoaded", () => {
         sendSettings();
     });
 
-});
+    crtToggle.addEventListener("change", sendSettings);
 
-crtToggle.addEventListener("change", sendSettings);
+    sliderIds.forEach(id => {
+        document.getElementById(id).addEventListener("input", sendSettings);
+    });
 
-sliderIds.forEach(id => {
-    document.getElementById(id).addEventListener("input", sendSettings);
 });
