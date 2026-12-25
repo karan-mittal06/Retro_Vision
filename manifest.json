@@ -1,3 +1,4 @@
+
 {
   "manifest_version": 3,
   "name": "Retro Vision",
@@ -17,7 +18,12 @@
   "content_scripts": [
     {
       "matches": ["https://*.youtube.com/*"],
-      "js": ["popup/content.js"]
+      "js": [
+        "content/videoDetection.js",
+        "content/crt.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
 

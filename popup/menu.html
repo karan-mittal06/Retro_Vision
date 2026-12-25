@@ -1,8 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Retro Vision</title>
+
     <link rel="stylesheet" href="style_menu.css">
 </head>
 
@@ -10,6 +15,7 @@
 
     <h1>Retro Vision</h1>
 
+    <!-- Main CRT toggle -->
     <div class="setting toggle-row">
         <span>Enable CRT</span>
 
@@ -19,60 +25,71 @@
         </label>
     </div>
 
+    <!-- CRT settings -->
     <div class="setting">
-        <label>Intensity</label>
-        <input type="range" min="0" max="100" value="80">
+        <label for="intensity">Intensity</label>
+        <input type="range" id="intensity"
+               min="0" max="100" value="80">
     </div>
 
     <div class="setting">
-        <label>Brightness</label>
-        <input type="range" min="0" max="100" value="50">
+        <label for="brightness">Brightness</label>
+        <input type="range" id="brightness"
+               min="0" max="100" value="50">
     </div>
 
     <div class="setting">
-        <label>Contrast</label>
-        <input type="range" min="0" max="100" value="60">
+        <label for="contrast">Contrast</label>
+        <input type="range" id="contrast"
+               min="0" max="100" value="60">
     </div>
 
     <div class="setting">
-        <label>Scanline Strength</label>
-        <input type="range" min="0" max="100" value="75">
+        <label for="scanlineStrength">Scanline Strength</label>
+        <input type="range" id="scanlineStrength"
+               min="0" max="100" value="75">
     </div>
 
     <div class="setting">
-        <label>Curvature</label>
-        <input type="range" min="0" max="100" value="20">
+        <label for="curvature">Curvature</label>
+        <input type="range" id="curvature"
+               min="0" max="100" value="20">
     </div>
 
     <div class="setting">
-        <label>Bloom</label>
-        <input type="range" min="0" max="100" value="40">
+        <label for="bloom">Bloom</label>
+        <input type="range" id="bloom"
+               min="0" max="100" value="40">
     </div>
 
     <div class="setting">
-        <label>Noise</label>
-        <input type="range" min="0" max="100" value="10">
+        <label for="noise">Noise</label>
+        <input type="range" id="noise"
+               min="0" max="100" value="10">
     </div>
 
     <div class="setting">
-        <label>Chromatic Aberration</label>
-        <input type="range" min="0" max="100" value="25">
+        <label for="chromaticAberration">Chromatic Aberration</label>
+        <input type="range" id="chromaticAberration"
+               min="0" max="100" value="25">
     </div>
 
+    <!-- Presets -->
     <div class="setting">
-        <label>Preset</label>
+        <label for="preset">Preset</label>
 
         <select id="preset">
-            <option>Classic CRT</option>
-            <option>Sony Trinitron</option>
-            <option>Arcade</option>
-            <option>Commodore 1084S</option>
-            <option>Black & White TV</option>
-            <option>Terminal Green</option>
+            <option value="classic">Classic CRT</option>
+            <option value="trinitron">Sony Trinitron</option>
+            <option value="arcade">Arcade</option>
+            <option value="commodore">Commodore 1084S</option>
+            <option value="monochrome">Black & White TV</option>
+            <option value="terminal">Terminal Green</option>
         </select>
     </div>
 
-    <button id="reset">Reset</button>
+    <!-- Reset settings -->
+    <button id="reset" type="button">Reset</button>
 
     <script src="menu.js"></script>
 
