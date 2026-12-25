@@ -1,15 +1,80 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <link href="style_menu.css" rel="stylesheet">
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
     <title>Retro Vision</title>
-  </head>
-  <body>
-  <!-- Rounded switch -->
-  <label class="switch">
-    <input type="checkbox" id="crtToggle">
-    <span class="slider round"></span>
-  </label>
+    <link rel="stylesheet" href="style_menu.css">
+</head>
+
+<body>
+
+    <h1>Retro Vision</h1>
+
+    <div class="setting toggle-row">
+        <span>Enable CRT</span>
+
+        <label class="switch">
+            <input type="checkbox" id="crtToggle">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="setting">
+        <label>Intensity</label>
+        <input type="range" min="0" max="100" value="80">
+    </div>
+
+    <div class="setting">
+        <label>Brightness</label>
+        <input type="range" min="0" max="100" value="50">
+    </div>
+
+    <div class="setting">
+        <label>Contrast</label>
+        <input type="range" min="0" max="100" value="60">
+    </div>
+
+    <div class="setting">
+        <label>Scanline Strength</label>
+        <input type="range" min="0" max="100" value="75">
+    </div>
+
+    <div class="setting">
+        <label>Curvature</label>
+        <input type="range" min="0" max="100" value="20">
+    </div>
+
+    <div class="setting">
+        <label>Bloom</label>
+        <input type="range" min="0" max="100" value="40">
+    </div>
+
+    <div class="setting">
+        <label>Noise</label>
+        <input type="range" min="0" max="100" value="10">
+    </div>
+
+    <div class="setting">
+        <label>Chromatic Aberration</label>
+        <input type="range" min="0" max="100" value="25">
+    </div>
+
+    <div class="setting">
+        <label>Preset</label>
+
+        <select id="preset">
+            <option>Classic CRT</option>
+            <option>Sony Trinitron</option>
+            <option>Arcade</option>
+            <option>Commodore 1084S</option>
+            <option>Black & White TV</option>
+            <option>Terminal Green</option>
+        </select>
+    </div>
+
+    <button id="reset">Reset</button>
+
     <script src="menu.js"></script>
-  </body>
+
+</body>
 </html>

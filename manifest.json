@@ -19,5 +19,7 @@
       "matches": ["https://*.youtube.com/*"],
       "js": ["popup/content.js"]
     }
-  ]
+  ],
+
+  "permissions": ["tabs"]
 }
