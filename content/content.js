@@ -1,28 +1,31 @@
 
 (() => {
+
     console.log("[Retro Vision] Content script initialized.");
 
-    // Track whether the CRT effect is enabled.
     let crtEnabled = false;
 
-    // Handle newly detected videos.
+    // Register every newly detected video with the CRT module.
     function handleVideoAdded(video) {
-        console.log("[Retro Vision] Passing video to CRT module:", video);
 
-        if (crtEnabled) {
-            window.RetroVisionCRT?.registerVideo(video);
-        }
+        console.log("[Retro Vision] Video detected. Registering with CRT:", video);
+
+        window.RetroVisionCRT?.registerVideo(video);
+
     }
 
-    // Handle videos removed from the page.
+    // Remove videos that are no longer part of the page.
     function handleVideoRemoved(video) {
-        console.log("[Retro Vision] Removing video from CRT module:", video);
+
+        console.log("[Retro Vision] Video removed. Unregistering from CRT:", video);
 
         window.RetroVisionCRT?.unregisterVideo(video);
+
     }
 
     // Enable or disable the CRT effect.
     function setCRTEnabled(enabled) {
+
         crtEnabled = Boolean(enabled);
 
         if (crtEnabled) {
@@ -31,31 +34,72 @@
             window.RetroVisionCRT?.disable();
         }
 
-        console.log(`[Retro Vision] CRT ${crtEnabled ? "enabled" : "disabled"}.`);
+        console.log(
+            `[Retro Vision] CRT ${crtEnabled ? "enabled" : "disabled"}.`
+        );
+
     }
 
     // Receive messages from the extension popup.
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+
         console.log("[Retro Vision] Message received:", message);
 
+        if (!message || typeof message !== "object") {
+            sendResponse({
+                success: false,
+                error: "Invalid message."
+            });
+
+            return;
+        }
+
+        // Process CRT settings.
+        if (
+            message.settings &&
+            typeof message.settings === "object"
+        ) {
+
+            window.RetroVisionCRT?.updateSettings(message.settings);
+
+        }
+
+        // Process CRT toggle.
         if (typeof message.toggle === "boolean") {
+
             setCRTEnabled(message.toggle);
 
-            sendResponse({
-                success: true,
-                enabled: crtEnabled
-            });
         }
+
+        sendResponse({
+            success: true,
+            enabled: crtEnabled
+        });
+
     });
 
-    // Start video detection and connect its callbacks.
-    window.RetroVisionVideoDetection?.start({
-        onVideoAdded: handleVideoAdded,
-        onVideoRemoved: handleVideoRemoved
-    });
+    // Initialize video detection.
+    if (window.RetroVisionVideoDetection) {
 
-    // Expose useful debugging information.
+        window.RetroVisionVideoDetection.start({
+
+            onVideoAdded: handleVideoAdded,
+
+            onVideoRemoved: handleVideoRemoved
+
+        });
+
+    } else {
+
+        console.error(
+            "[Retro Vision] VideoDetection module not found."
+        );
+
+    }
+
+    // Expose debugging information.
     window.RetroVision = {
+
         getVideos: () =>
             window.RetroVisionVideoDetection?.getVideos() || [],
 
@@ -63,6 +107,7 @@
             window.RetroVisionVideoDetection?.getVideoCount() || 0,
 
         isEnabled: () => crtEnabled
+
     };
 
 })();
